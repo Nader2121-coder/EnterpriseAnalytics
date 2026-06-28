@@ -1,0 +1,33 @@
+@{
+    ViewBag.Title = "Employee Salary Snapshot";
+}
+<h2>@ViewBag.Title</h2>
+<table class="table table-striped" id="salaryTable">
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Employee</th>
+            <th>Department</th>
+            <th>Salary</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+@section scripts{
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script>
+        $(function(){
+            $.getJSON('@Url.Action("Salary","HR")', function(data){
+                var $tbody = $('#salaryTable tbody');
+                $.each(data, function(_, row){
+                    $tbody.append('<tr>'+
+                        '<td>'+row.Date+'</td>'+
+                        '<td>'+row.Employee+'</td>'+
+                        '<td>'+row.Department+'</td>'+
+                        '<td>'+row.Salary+'</td>'+
+                        '</tr>');
+                });
+            });
+        });
+    </script>
+}

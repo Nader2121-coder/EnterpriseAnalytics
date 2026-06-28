@@ -1,0 +1,35 @@
+@{
+    ViewBag.Title = "Inventory Stock";
+}
+<h2>@ViewBag.Title</h2>
+<table class="table table-striped" id="stockTable">
+    <thead>
+        <tr>
+            <th>Date</th>
+            <th>Product</th>
+            <th>Location</th>
+            <th>On Hand</th>
+            <th>Available</th>
+        </tr>
+    </thead>
+    <tbody></tbody>
+</table>
+@section scripts{
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
+    <script>
+        $(function(){
+            $.getJSON('@Url.Action("Stock","Inventory")', function(data){
+                var $tbody = $('#stockTable tbody');
+                $.each(data, function(_, row){
+                    $tbody.append('<tr>'+
+                        '<td>'+row.Date+'</td>'+
+                        '<td>'+row.Product+'</td>'+
+                        '<td>'+row.Location+'</td>'+
+                        '<td>'+row.OnHand+'</td>'+
+                        '<td>'+row.Available+'</td>'+
+                        '</tr>');
+                });
+            });
+        });
+    </script>
+}

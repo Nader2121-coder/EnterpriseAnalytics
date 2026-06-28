@@ -1,0 +1,22 @@
+@model IEnumerable<dynamic>
+@{
+    ViewBag.Title = "Sales YTD";
+}
+<h2>@ViewBag.Title</h2>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Year</th>
+            <th>Sales</th>
+        </tr>
+    </thead>
+    <tbody>
+    @foreach (var row in Model)
+    {
+        <tr>
+            <td>@row.Year</td>
+            <td>@row.Sales</td>
+        </tr>
+    }
+    </tbody>
+</table>

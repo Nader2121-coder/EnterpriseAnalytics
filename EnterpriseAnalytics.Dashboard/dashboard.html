@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Enterprise Analytics Dashboard</title>
+  <meta name="description" content="Enterprise Analytics Dashboard powered by EnterpriseDW star schema." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-base:    #0a0d14;
+      --bg-card:    #111827;
+      --bg-card2:   #1a2236;
+      --border:     rgba(99,120,180,0.18);
+      --a1: #6366f1; --a2: #22d3ee; --a3: #f59e0b; --a4: #10b981; --a5: #f43f5e;
+      --tm: #e2e8f0; --ts: #64748b; --tb: #ffffff;
+    }
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    html{font-size:14px}
+    body{font-family:'Inter',sans-serif;background:var(--bg-base);color:var(--tm);min-height:100vh;overflow-x:hidden}
+    body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(99,102,241,.04)1px,transparent 1px),linear-gradient(90deg,rgba(99,102,241,.04)1px,transparent 1px);background-size:40px 40px;pointer-events:none;z-index:0}
+    header{position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 2rem;height:60px;background:rgba(10,13,20,.88);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+    .brand{display:flex;align-items:center;gap:.75rem;font-weight:700;font-size:1.1rem;color:var(--tb)}
+    .logo{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--a1),var(--a2));display:flex;align-items:center;justify-content:center;font-size:1rem}
+    .pills{display:flex;gap:.2rem}
+    .pill{padding:.35rem .9rem;border-radius:999px;font-size:.8rem;cursor:pointer;border:none;background:transparent;color:var(--ts);font-family:inherit;font-weight:500;transition:all .2s}
+    .pill:hover{color:var(--tm);background:var(--bg-card2)}
+    .pill.on{background:var(--a1);color:#fff}
+    .live{display:flex;align-items:center;gap:.4rem;font-size:.75rem;color:var(--a4);font-weight:600}
+    .dot{width:7px;height:7px;border-radius:50%;background:var(--a4);animation:pd 1.6s ease infinite}
+    @keyframes pd{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(1.5)}}
+    main{position:relative;z-index:1;padding:1.75rem 2rem 3rem;max-width:1540px;margin:0 auto}
+    .ph{margin-bottom:1.75rem}
+    .ph h1{font-size:1.65rem;font-weight:800;color:var(--tb)}
+    .ph p{color:var(--ts);font-size:.85rem;margin-top:.25rem}
+    .kgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.5rem}
+    .kcard{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:1.25rem 1.5rem;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;cursor:default}
+    .kcard:hover{transform:translateY(-3px);box-shadow:0 8px 32px rgba(0,0,0,.35)}
+    .kcard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:16px 16px 0 0}
+    .kcard.c1::before{background:linear-gradient(90deg,var(--a1),var(--a2))}
+    .kcard.c2::before{background:linear-gradient(90deg,var(--a4),#34d399)}
+    .kcard.c3::before{background:linear-gradient(90deg,var(--a3),#fbbf24)}
+    .kcard.c4::before{background:linear-gradient(90deg,var(--a5),#fb923c)}
+    .klabel{font-size:.72rem;color:var(--ts);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+    .kval{font-size:2rem;font-weight:800;color:var(--tb);margin:.35rem 0 .4rem;line-height:1}
+    .ksub{font-size:.78rem;color:var(--ts)}
+    .kico{position:absolute;right:1.25rem;top:1.25rem;font-size:1.6rem;opacity:.18}
+    .kdelta{display:inline-flex;align-items:center;gap:.2rem;font-size:.75rem;font-weight:600;color:var(--a4)}
+    .cgrid{display:grid;grid-template-columns:2fr 1fr;gap:1rem;margin-bottom:1rem}
+    .crow{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+    .card{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:1.25rem 1.5rem;position:relative;overflow:hidden}
+    .ctitle{font-size:.78rem;font-weight:700;color:var(--tm);text-transform:uppercase;letter-spacing:.06em;margin-bottom:1rem;display:flex;align-items:center;gap:.5rem}
+    .cdot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0}
+    .cwrap{position:relative}
+    canvas{display:block}
+    table{width:100%;border-collapse:collapse;font-size:.82rem}
+    th{text-align:left;padding:.5rem .75rem;color:var(--ts);font-weight:600;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--border)}
+    td{padding:.55rem .75rem;border-bottom:1px solid rgba(255,255,255,.04)}
+    tr:hover td{background:rgba(255,255,255,.025)}
+    tr:last-child td{border-bottom:none}
+    .rk{color:var(--ts);font-weight:700}
+    .bc{display:flex;align-items:center;gap:.6rem}
+    .mb{height:6px;border-radius:3px;min-width:4px}
+    .rggrid{display:grid;gap:.6rem}
+    .rgrow{display:flex;align-items:center;justify-content:space-between;padding:.5rem .75rem;border-radius:10px;background:var(--bg-card2);border:1px solid var(--border);transition:background .15s}
+    .rgrow:hover{background:rgba(99,102,241,.08)}
+    .rgname{font-weight:600;font-size:.85rem}
+    .rgrev{font-size:.85rem;color:var(--a2);font-weight:700}
+    .rgbw{flex:1;margin:0 .75rem}
+    .rgb{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--a1),var(--a2))}
+    .etlgrid{display:grid;gap:.45rem}
+    .etlrow{display:flex;align-items:center;justify-content:space-between;padding:.45rem .75rem;border-radius:8px;background:var(--bg-card2);border:1px solid var(--border);font-size:.8rem}
+    .etlname{font-weight:600;color:var(--tm)}
+    .etlrows{color:var(--ts);font-size:.78rem}
+    .badge{padding:.18rem .6rem;border-radius:999px;font-size:.7rem;font-weight:700}
+    .ok{background:rgba(16,185,129,.15);color:var(--a4)}
+    .fail{background:rgba(244,63,94,.15);color:var(--a5)}
+    .brow{display:grid;grid-template-columns:1.5fr 1fr;gap:1rem}
+    .scroll{max-height:280px;overflow-y:auto}
+    .scroll::-webkit-scrollbar{width:4px}
+    .scroll::-webkit-scrollbar-thumb{background:var(--bg-card2);border-radius:2px}
+    footer{text-align:center;padding:2rem 0 1rem;color:var(--ts);font-size:.75rem}
+    @media(max-width:1100px){.kgrid{grid-template-columns:repeat(2,1fr)}.cgrid{grid-template-columns:1fr}.brow{grid-template-columns:1fr}}
+    @media(max-width:640px){.kgrid{grid-template-columns:1fr}main{padding:1rem}.crow{grid-template-columns:1fr}.pills{display:none}}
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand"><div class="logo">&#128202;</div>Enterprise Analytics</div>
+  <nav class="pills" aria-label="Sections">
+    <button class="pill on" onclick="setNav(this)">Overview</button>
+    <button class="pill" onclick="setNav(this)">Sales</button>
+    <button class="pill" onclick="setNav(this)">Products</button>
+    <button class="pill" onclick="setNav(this)">ETL Status</button>
+  </nav>
+  <div class="live"><div class="dot"></div>Live Data</div>
+</header>
+
+<main>
+  <div class="ph">
+    <h1>Analytics Dashboard</h1>
+    <p>Enterprise DW &middot; SQL Server Express &middot; EntrepriseDB source &middot; Last run: 2026-06-28 20:26</p>
+  </div>
+
+  <section class="kgrid" aria-label="KPIs">
+    <div class="kcard c1"><div class="kico">&#128176;</div><div class="klabel">Total Revenue</div><div class="kval" id="krev">-</div><div class="ksub"><span class="kdelta" id="kmargin">&#8593;</span> 33.4% margin</div></div>
+    <div class="kcard c2"><div class="kico">&#128200;</div><div class="klabel">Gross Profit</div><div class="kval" id="kprof">-</div><div class="ksub"><span class="kdelta">&#8593;</span> vs prior period</div></div>
+    <div class="kcard c3"><div class="kico">&#128722;</div><div class="klabel">Order Lines</div><div class="kval" id="kord">-</div><div class="ksub">Across all regions</div></div>
+    <div class="kcard c4"><div class="kico">&#128230;</div><div class="klabel">Inventory Units</div><div class="kval" id="kinv">-</div><div class="ksub">Available stock</div></div>
+  </section>
+
+  <section class="cgrid" aria-label="Charts row 1">
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:var(--a1)"></span>Revenue &amp; Gross Profit by Month</div>
+      <div class="cwrap" style="height:240px"><canvas id="cMonthly"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:var(--a2)"></span>Revenue by Category</div>
+      <div class="cwrap" style="height:240px"><canvas id="cCat"></canvas></div>
+    </div>
+  </section>
+
+  <section class="crow" aria-label="Charts row 2">
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:var(--a3)"></span>Top Customers</div>
+      <div class="scroll">
+        <table aria-label="Top customers">
+          <thead><tr><th>#</th><th>Customer</th><th>Region</th><th>Revenue</th><th>Share</th></tr></thead>
+          <tbody id="tcust"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:var(--a4)"></span>Sales by Region</div>
+      <div class="rggrid" id="rgrid"></div>
+    </div>
+  </section>
+
+  <section class="brow" aria-label="Products and ETL">
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:var(--a5)"></span>Product Category Performance (Top 5)</div>
+      <div class="cwrap" style="height:200px"><canvas id="cProd"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:var(--a4)"></span>ETL Job Status</div>
+      <div class="etlgrid" id="etlg"></div>
+    </div>
+  </section>
+</main>
+
+<footer>Enterprise Analytics Solution &middot; EnterpriseDW on SQL Server Express &middot; &copy; 2026</footer>
+
+<script>
+function setNav(e){document.querySelectorAll('.pill').forEach(p=>p.classList.remove('on'));e.classList.add('on')}
+
+const D={
+  monthly:[
+    {m:'Jun 2025',rev:12342759.28,prof:4149042.83,qty:6928},
+    {m:'Jul 2025',rev:11998307.15,prof:4025092.32,qty:6794},
+    {m:'Aug 2025',rev:11600272.78,prof:3883522.44,qty:6923},
+    {m:'Sep 2025',rev:11961606.05,prof:3996740.58,qty:6820},
+    {m:'Oct 2025',rev:11312947.60,prof:3782490.74,qty:6393},
+    {m:'Nov 2025',rev:6631090.10, prof:2216715.86,qty:4163},
+  ],
+  cats:[
+    {c:'Computers',       rev:30178075.28},{c:'Peripherals',    rev:18896461.95},
+    {c:'Furniture',       rev:3867966.60}, {c:'Phones & Tablets',rev:3516045.10},
+    {c:'Electronics',     rev:3362895.60}, {c:'Office Furniture',rev:3199443.98},
+    {c:'Software',        rev:3115360.48}, {c:'Stationery',     rev:3059194.10},
+  ],
+  custs:[
+    {n:'Ahmed Trabelsi', r:'Sfax',    v:1875880.23},{n:'Amira Jebali',   r:'Nabeul',   v:1615552.10},
+    {n:'Sarra Ayari',    r:'Bizerte', v:1256891.40},{n:'Bilel Guesmi',   r:'Monastir', v:1191757.13},
+    {n:'Ali Sassi',      r:'Gabes',   v:1135555.05},{n:'Dorra Mansouri', r:'Sousse',   v:1089432.75},
+    {n:'Rania Ben Amor', r:'Ariana',  v:1042187.50},{n:'Karim Ferjani',  r:'Tunis',    v:982344.80},
+    {n:'Houda Bouali',   r:'Sfax',    v:875211.60}, {n:'Youssef Tlili',  r:'Gabes',    v:811092.30},
+  ],
+  regions:[
+    {n:'Gabes',   v:13807518.28},{n:'Nabeul',  v:9315471.05},{n:'Sousse',  v:8942533.08},
+    {n:'Ariana',  v:8719078.33}, {n:'Bizerte', v:8420466.03},{n:'Sfax',    v:7622279.43},
+    {n:'Monastir',v:7156159.90}, {n:'Tunis',   v:5211937.00},
+  ],
+  etl:[
+    {n:'LoadDimDate',      s:'Success',rows:0},   {n:'LoadDimRegion',    s:'Success',rows:0},
+    {n:'LoadDimCustomer',  s:'Success',rows:0},   {n:'LoadDimProduct',   s:'Success',rows:0},
+    {n:'LoadDimEmployee',  s:'Success',rows:0},   {n:'LoadFactSales',    s:'Success',rows:7306},
+    {n:'LoadFactInventory',s:'Success',rows:125},
+  ],
+  inv:12680
+};
+
+const fc=v=>v>=1e6?`$${(v/1e6).toFixed(2)}M`:`$${(v/1e3).toFixed(1)}K`;
+const fn=v=>v.toLocaleString();
+
+function kpis(){
+  const tr=D.monthly.reduce((a,m)=>a+m.rev,0);
+  const tp=D.monthly.reduce((a,m)=>a+m.prof,0);
+  const to=D.monthly.reduce((a,m)=>a+m.qty,0);
+  document.getElementById('krev').textContent=fc(tr);
+  document.getElementById('kprof').textContent=fc(tp);
+  document.getElementById('kord').textContent=fn(to);
+  document.getElementById('kinv').textContent=fn(D.inv);
+  document.getElementById('kmargin').textContent=`\u2191 ${((tp/tr)*100).toFixed(1)}% margin`;
+}
+
+function monthly(){
+  const ctx=document.getElementById('cMonthly').getContext('2d');
+  new Chart(ctx,{type:'bar',data:{labels:D.monthly.map(m=>m.m),datasets:[
+    {label:'Revenue',data:D.monthly.map(m=>m.rev),backgroundColor:'rgba(99,102,241,.75)',borderRadius:6,borderSkipped:false,order:2},
+    {label:'Gross Profit',data:D.monthly.map(m=>m.prof),type:'line',borderColor:'#22d3ee',backgroundColor:'rgba(34,211,238,.12)',borderWidth:2.5,pointRadius:4,pointBackgroundColor:'#22d3ee',fill:true,tension:.4,order:1}
+  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{labels:{color:'#94a3b8',font:{family:'Inter',size:11}}}},
+    scales:{x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#64748b',font:{family:'Inter',size:10}}},
+            y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#64748b',font:{family:'Inter',size:10},callback:v=>fc(v)}}}}});
+}
+
+function catChart(){
+  const colors=['#6366f1','#22d3ee','#f59e0b','#10b981','#f43f5e','#a78bfa','#fb923c','#34d399'];
+  const ctx=document.getElementById('cCat').getContext('2d');
+  new Chart(ctx,{type:'doughnut',data:{labels:D.cats.map(c=>c.c),datasets:[{data:D.cats.map(c=>c.rev),backgroundColor:colors,borderWidth:2,borderColor:'#111827',hoverOffset:10}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{
+      legend:{position:'right',labels:{color:'#94a3b8',font:{family:'Inter',size:10},padding:10,boxWidth:12}},
+      tooltip:{callbacks:{label:ctx=>` ${ctx.label}: ${fc(ctx.raw)}`}}}}});
+}
+
+function prodChart(){
+  const top=D.cats.slice(0,5);
+  const ctx=document.getElementById('cProd').getContext('2d');
+  const g=ctx.createLinearGradient(0,0,500,0);g.addColorStop(0,'#6366f1');g.addColorStop(1,'#22d3ee');
+  new Chart(ctx,{type:'bar',data:{labels:top.map(c=>c.c),datasets:[{label:'Revenue',data:top.map(c=>c.c),backgroundColor:g,borderRadius:6,borderSkipped:false}]},
+    options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#64748b',font:{family:'Inter',size:10},callback:v=>fc(v)}},
+              y:{grid:{display:false},ticks:{color:'#94a3b8',font:{family:'Inter',size:10}}}}}});
+}
+
+function customers(){
+  const maxV=D.custs[0].v;
+  document.getElementById('tcust').innerHTML=D.custs.map((c,i)=>{
+    const pct=((c.v/maxV)*100).toFixed(0);
+    return `<tr><td class="rk">${i+1}</td><td style="font-weight:600;color:#fff">${c.n}</td><td style="color:var(--ts)">${c.r}</td><td style="color:var(--a2);font-weight:600">${fc(c.v)}</td><td><div class="bc"><div class="mb" style="width:${pct}%;background:linear-gradient(90deg,var(--a1),var(--a2))"></div><span style="color:var(--ts);font-size:.72rem">${pct}%</span></div></td></tr>`;
+  }).join('');
+}
+
+function regions(){
+  const maxV=D.regions[0].v;
+  document.getElementById('rgrid').innerHTML=D.regions.map(r=>{
+    const pct=((r.v/maxV)*100).toFixed(0);
+    return `<div class="rgrow"><span class="rgname">${r.n}</span><div class="rgbw"><div class="rgb" style="width:${pct}%"></div></div><span class="rgrev">${fc(r.v)}</span></div>`;
+  }).join('');
+}
+
+function etl(){
+  document.getElementById('etlg').innerHTML=D.etl.map(e=>`<div class="etlrow"><span class="etlname">${e.n}</span><span class="etlrows">${fn(e.rows)} rows</span><span class="badge ${e.s==='Success'?'ok':'fail'}">${e.s}</span></div>`).join('');
+}
+
+(function init(){
+  kpis();monthly();catChart();prodChart();customers();regions();etl();
+  document.querySelectorAll('.kval').forEach((el,i)=>{
+    el.style.cssText='opacity:0;transform:translateY(8px);transition:opacity .5s ease,transform .5s ease';
+    setTimeout(()=>{el.style.opacity='1';el.style.transform='translateY(0)'},150+i*80);
+  });
+})();
+</script>
+</body>
+</html>
